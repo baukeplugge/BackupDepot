@@ -434,3 +434,7 @@ If you close the window or lose the connection to vCenter, the VM may be left be
 - Old backups are only cleaned up if you switch retention on; otherwise set retention in the source product
   and watch the free space.
 - The appliance itself is not a copy: protect the data disk or replicate it elsewhere.
+
+## License
+
+[MIT](LICENSE). This is a personal project and not a VMware or Broadcom product.

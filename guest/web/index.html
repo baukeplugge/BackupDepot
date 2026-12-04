@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Backup Depot - Backup target for VMware Cloud Foundation</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <img src="icon.svg" alt="" class="logo">
+    <span class="product">Backup Depot</span>
+    <span class="host" id="host"></span>
+    <button class="flat" id="theme" type="button">Dark / light</button>
+    <div class="menu" id="gear-menu" hidden>
+      <button class="flat icon" type="button" aria-label="Settings and about" title="Settings and about" aria-haspopup="true" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.35a1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.88A1.7 1.7 0 0 0 3.07 13.95H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.65 9a1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.63a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.88V9a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z"/></svg>
+      </button>
+      <div class="dropdown" hidden>
+        <a href="#settings" data-admin>Settings</a>
+        <a href="#users" data-admin>Users</a>
+        <a href="#wizard" data-admin>Setup wizard</a>
+        <a href="#help">Help</a>
+        <a href="#about">About</a>
+      </div>
+    </div>
+    <div class="menu" id="account-menu" hidden>
+      <button class="flat icon" type="button" aria-label="My account" title="My account" aria-haspopup="true" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.600 8 7"/></svg>
+      </button>
+      <div class="dropdown" hidden>
+        <div class="who" id="who"></div>
+        <a href="#account">My account</a>
+        <button id="tour-start" type="button">Take the tour</button>
+        <button id="logout" type="button">Log out</button>
+      </div>
+    </div>
+  </header>
+
+  <form class="login card" id="login" hidden>
+    <img src="icon.svg" alt="" class="loginicon">
+    <h1>Backup Depot</h1>
+    <p class="hint">Backup target for VMware Cloud Foundation</p>
+    <label>Username <input name="username" autocomplete="username" required></label>
+    <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+    <label id="code-row" hidden>Code from your authenticator app, or a recovery code <input name="code" autocomplete="one-time-code"></label>
+    <button class="primary" type="submit">Log in</button>
+    <button id="sso-login" type="button" hidden>Sign in with VCF SSO</button>
+    <p class="error" id="login-error" role="alert"></p>
+  </form>
+
+  <div class="shell" id="shell" hidden>
+    <nav class="sidenav" aria-label="Main">
+      <a href="#overview">Overview</a>
+      <a href="#backups">Backups</a>
+      <a href="#retention">Retention</a>
+      <a href="#setup">Backup setup</a>
+      <a href="#activity">Activity</a>
+      <a href="#help">Help</a>
+    </nav>
+    <main>
+      <div class="pagehead">
+        <div>
+          <div class="crumbs">Storage / Backup Depot</div>
+          <h1 id="title"></h1>
+        </div>
+        <button id="refresh" type="button">Refresh</button>
+      </div>
+      <p class="banner" id="message" role="status" hidden></p>
+      <div id="view"></div>
+    </main>
+  </div>
+
+  <dialog id="confirm">
+    <h2 id="confirm-title"></h2>
+    <div id="confirm-body"></div>
+    <form method="dialog" class="actions">
+      <button value="no">Cancel</button>
+      <button value="yes" class="danger">Confirm</button>
+    </form>
+  </dialog>
+  <script src="qr.js"></script>
+  <script src="tour.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

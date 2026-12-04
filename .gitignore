@@ -1,0 +1,29 @@
+# Public repository: everything is ignored unless listed here.
+# settings.json (host names, addresses, vCenter), logs and the OVA stay local.
+*
+!.gitignore
+!README.md
+!app/
+!app/*.cs
+!app/app.ico
+!app/app.manifest
+!app/build.cmd
+!app/release.ps1
+!app/update.pub.xml
+!BackupAppliance.psm1
+!Deploy-BackupAppliance.ps1
+!Deploy-BackupApplianceGUI.ps1
+!Install-WebInterface.ps1
+!Register-VCenterPlugin.ps1
+!guest/
+!guest/setup.sh
+!guest/web/
+!guest/web/*.py
+!guest/web/*.js
+!guest/web/*.html
+!guest/web/*.css
+!guest/web/*.sh
+!guest/web/icon.png
+!guest/web/icon.svg
+!guest/web/openapi.json
+!guest/web/plugin.json

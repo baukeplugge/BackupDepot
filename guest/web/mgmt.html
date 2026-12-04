@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Backup Depot Management</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="mgmt.css">
+</head>
+<body>
+  <div class="loginpage" id="loginpage" hidden>
+    <form class="loginpanel" id="login">
+      <img src="icon.svg" alt="" class="loginicon">
+      <h1>Backup Depot<br>Management</h1>
+      <p class="hint">Backup target for VMware Cloud Foundation</p>
+      <input name="username" placeholder="User name" aria-label="User name" autocomplete="username" required>
+      <input name="password" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password" required>
+      <input name="code" placeholder="Code or recovery code" aria-label="Code from your authenticator app, or a recovery code" autocomplete="one-time-code" hidden>
+      <button type="submit">Login</button>
+      <p class="error" id="login-error" role="alert"></p>
+    </form>
+    <div class="art" aria-hidden="true"></div>
+  </div>
+
+  <div id="app" hidden>
+    <header class="topbar">
+      <img src="icon.svg" alt="" class="logo">
+      <span class="product">Backup Depot Management</span>
+      <span class="clock" id="clock"></span>
+      <details class="menu"><summary>Actions</summary>
+        <div><button id="reboot" type="button">Reboot</button><button id="shutdown" type="button">Shutdown</button></div>
+      </details>
+      <details class="menu"><summary>root</summary>
+        <div><button id="tour-start" type="button">Take the tour</button><button id="logout" type="button">Logout</button></div>
+      </details>
+    </header>
+    <div class="shell">
+      <nav class="sidenav" aria-label="Main">
+        <a href="#summary">Summary</a>
+        <a href="#monitor">Monitor</a>
+        <a href="#access">Access</a>
+        <a href="#networking">Networking</a>
+        <a href="#firewall">Firewall</a>
+        <a href="#time">Time</a>
+        <a href="#services">Services</a>
+        <a href="#sessions">Sessions</a>
+        <a href="#update">Update</a>
+        <a href="#administration">Administration</a>
+        <a href="#syslog">Syslog</a>
+        <a href="#backup">Backup</a>
+        <a href="#protocols">Protocols</a>
+        <a href="#quota">Folder limits</a>
+        <a href="#help">Help</a>
+      </nav>
+      <main>
+        <p class="banner" id="message" role="status" hidden></p>
+        <div class="banner" id="pending" hidden>
+          <span id="pending-text"></span>
+          <button class="action" id="confirm-network" type="button">Keep these settings</button>
+          <button class="action" id="revert-network" type="button">Revert now</button>
+        </div>
+
+        <section data-page="summary">
+          <p id="release-notice" class="hint" hidden><strong id="release-notice-text"></strong> <a href="#update">Show</a></p>
+          <div class="overview">
+            <img src="icon.svg" alt="" class="appliance">
+            <dl id="facts"></dl>
+          </div>
+          <div class="columns">
+            <div><h2>Health Status</h2><table id="health"></table></div>
+            <div>
+              <div class="head"><h2>Storage</h2><button class="action" id="disk-expand" type="button">Expand backup disk</button></div>
+              <table id="storage"></table>
+              <p class="hint">First enlarge the second hard disk in vCenter (not possible while the VM has a snapshot), then choose Expand. Backups keep running.</p>
+            </div>
+          </div>
+        </section>
+
+        <section data-page="networking">
+          <h2>Networking</h2>
+          <div class="columns">
+            <div class="panel">
+              <div class="head"><h3>Network settings</h3><button class="action" data-edit="network" type="button">Edit</button></div>
+              <table id="nettable"></table>
+              <form class="editor" id="network" hidden>
+                <label>IPv4 address <input name="address" required></label>
+                <label>Prefix length <input name="prefix" type="number" min="8" max="30" required></label>
+                <label>Default gateway <input name="gateway" required></label>
+                <label>DNS servers <input name="dns" required></label>
+                <label>Search domain <input name="domain"></label>
+                <p class="hint">Not confirmed within 3 minutes on the new address means the old settings return.</p>
+                <div><button class="primary" type="submit">Save</button> <button class="action" data-cancel type="button">Cancel</button></div>
+              </form>
+            </div>
+            <div class="panel">
+              <h3>Host name</h3>
+              <form class="editor" id="hostname-form">
+                <label>Fully qualified host name <input name="hostName" required></label>
+                <label><input type="checkbox" class="inline" name="certificate" checked> Also create a new self-signed certificate</label>
+                <p class="hint">Create the DNS record first. Afterwards update backup jobs, the vCenter plug-in, the VCF Operations dashboard and the VCF SSO redirect URI.</p>
+                <button class="primary" type="submit">Change host name</button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <section data-page="time">
+          <h2>Time zone</h2>
+          <table id="zonetable"></table>
+          <div class="head"><h2>Time synchronization</h2><button class="action" data-edit="ntp" type="button">Edit</button></div>
+          <table id="timetable"></table>
+          <p class="toolbar"><button class="secondary" id="ntp-test" type="button">Test time servers</button>
+            <button class="primary" id="ntp-sync" type="button">Synchronize now</button></p>
+          <table id="ntpresults" hidden></table>
+          <p class="hint">The test asks each server for the time without changing the clock. While the editor is open it tests the servers typed there.</p>
+          <form class="editor" id="ntp" hidden>
+            <label>Time servers, separated by spaces <input name="servers" required></label>
+            <div><button class="primary" type="submit">Save</button> <button class="action" data-cancel type="button">Cancel</button></div>
+          </form>
+        </section>
+
+        <section data-page="services">
+          <h2>Services</h2>
+          <table id="services"></table>
+        </section>
+
+        <section data-page="sessions">
+          <div class="head"><h2>Open sessions</h2><button class="action" id="sessions-refresh" type="button">Refresh</button></div>
+          <table id="sessiontable"></table>
+          <h3>Using the backup disk</h3>
+          <table id="disktable"></table>
+          <p class="hint">These processes keep the backup disk busy. A shell only has to leave the folder: cd /<br>
+            Web, management and NFS connections cannot be disconnected here.</p>
+        </section>
+
+        <section data-page="monitor">
+          <h2>Monitor</h2>
+          <div class="tabs" role="tablist">
+            <button type="button" role="tab" data-tab="performance" aria-selected="true">Performance</button>
+            <button type="button" role="tab" data-tab="logs" aria-selected="false">Logs</button>
+          </div>
+          <div data-panel="performance">
+            <div class="tiles" id="tiles"></div>
+            <div class="columns">
+              <div class="panel"><h3>CPU and memory (%)</h3><div class="chart" id="chart-load"></div></div>
+              <div class="panel"><h3>Network (KB/s)</h3><div class="chart" id="chart-net"></div></div>
+            </div>
+            <p class="toolbar"><button class="secondary" id="monitor-refresh" type="button">Refresh</button>
+              <span class="hint">One sample per minute, kept since this service started (at most 24 hours).</span></p>
+          </div>
+          <div data-panel="logs" hidden>
+            <div class="toolbar">
+              <label>Log <select id="log-unit"><option>system</option><option>sshd</option><option>backupweb</option><option>backupadmin</option><option>backupmgmt</option><option>audit</option></select></label>
+              <button class="secondary" id="log-refresh" type="button">Refresh</button>
+              <button class="secondary" id="log-download" type="button">Download</button>
+            </div>
+            <pre id="log-text"></pre>
+          </div>
+        </section>
+
+        <section data-page="access">
+          <div class="head"><h2>Access Settings</h2><button class="action" id="access-edit" type="button">Edit</button></div>
+          <table id="accesstable"></table>
+          <dialog id="access-dialog">
+            <form id="access-form">
+              <button class="close" type="button" data-close aria-label="Close">&times;</button>
+              <h2>Edit Access Settings</h2>
+              <label class="switchrow"><span>Activate SSH service (SFTP backups and SSH)</span><input type="checkbox" role="switch" name="ssh"></label>
+              <label class="switchrow"><span>Activate SSH login for root</span><input type="checkbox" role="switch" name="rootSsh"></label>
+              <label class="switchrow"><span>Activate VM console login</span><input type="checkbox" role="switch" name="console"></label>
+              <p class="hint">Either the VM console or SSH login for root must stay activated.</p>
+              <p class="error" id="access-error" role="alert"></p>
+              <div class="buttons"><button class="secondary" type="button" data-close>Cancel</button> <button class="primary" type="submit">OK</button></div>
+            </form>
+          </dialog>
+        </section>
+
+        <section data-page="firewall">
+          <h2>Firewall</h2>
+          <form class="editor wide" id="firewall-form">
+            <div id="firewall-fields"></div>
+            <p class="hint">Allowed IPv4 addresses or networks per port, separated by spaces. Empty means everyone. A restricted port is closed for IPv6.
+              Port 443 must allow vCenter, VCF Operations and your browser; port 22 must allow every system that sends backups.</p>
+            <button class="primary" type="submit">Save</button>
+          </form>
+        </section>
+
+        <section data-page="update">
+          <div class="head"><h2>Backup Depot</h2><button class="action" id="release-check" type="button">Check now</button></div>
+          <p id="release-state">Not checked yet.</p>
+          <p id="release-links" hidden><a id="release-download" target="_blank" rel="noopener">Download</a> | <a id="release-page" target="_blank" rel="noopener">See what changed</a>.
+            Extract the download on your PC, run app\build.cmd and choose Update appliance in Backup Depot Setup.</p>
+          <div class="head"><h2>Update</h2><button class="action" id="update-check" type="button">Check updates</button></div>
+          <p class="hint">Updates Photon OS packages with tdnf. Take a VM snapshot first. A new kernel needs a reboot.</p>
+          <p id="update-state"></p>
+          <table id="updatetable"></table>
+          <p><button class="primary" id="update-install" type="button" hidden>Install all updates</button></p>
+          <h3>Update log</h3><pre id="update-log"></pre>
+        </section>
+
+        <section data-page="administration">
+          <h2>Administration</h2>
+          <div class="tabs" role="tablist">
+            <button type="button" role="tab" data-tab="account" aria-selected="true">Root account</button>
+            <button type="button" role="tab" data-tab="certificate" aria-selected="false">TLS certificate</button>
+            <button type="button" role="tab" data-tab="twostep" aria-selected="false">Two-step verification</button>
+            <button type="button" role="tab" data-tab="session" aria-selected="false">Session timeout</button>
+          </div>
+          <div data-panel="account" class="columns">
+          <div>
+          <h3>Root password</h3>
+          <form class="editor" id="password-form">
+            <label>Current password <input name="current" type="password" autocomplete="current-password" required></label>
+            <label>New password <input name="next" type="password" autocomplete="new-password" required></label>
+            <label>Repeat new password <input name="again" type="password" autocomplete="new-password" required></label>
+            <p class="hint">At least 12 characters and 3 character types.</p>
+            <button class="primary" type="submit">Change</button>
+          </form>
+          </div>
+          <div>
+          <h3>Password expiration</h3>
+          <form class="editor" id="expiry-form">
+            <label>Expires after (days, empty = never) <input name="days" type="number" min="1" max="3650"></label>
+            <button class="primary" type="submit">Save</button>
+          </form>
+          </div>
+          </div>
+          <div data-panel="session" hidden>
+          <h3>Session timeout of this management page</h3>
+          <form class="editor" id="session-form">
+            <label>Sign out after this many minutes without activity <input name="idle" type="number" min="5" max="1440" required></label>
+            <label>Sign out at the latest after this many minutes <input name="max" type="number" min="15" max="1440" required></label>
+            <button class="primary" type="submit">Save</button>
+          </form>
+          <p class="hint">The idle timeout applies at once, the total from the next sign-in. The web interface has its own setting under Settings.</p>
+          </div>
+          <div data-panel="twostep" hidden>
+          <h3>Two-step verification for root</h3>
+          <p id="twostep-state"></p>
+          <form class="editor" id="twostep-form">
+            <label>Current password <input name="current" type="password" autocomplete="current-password" required></label>
+            <button class="primary" type="submit" id="twostep-button">Set up</button>
+          </form>
+          <div id="twostep-setup" hidden>
+            <p>Scan the QR code with your authenticator app, or type the key (time based, 6 digits). Then enter the code the app shows.</p>
+            <div id="twostep-qr"></div>
+            <p><code id="twostep-key"></code></p>
+            <form class="editor" id="twostep-confirm">
+              <label>6-digit code <input name="code" autocomplete="one-time-code" required></label>
+              <button class="primary" type="submit">Confirm code</button>
+            </form>
+          </div>
+          <div id="twostep-recovery" hidden>
+            <p>Store these recovery codes now; each works once and they are not shown again.</p>
+            <pre id="twostep-codes"></pre>
+          </div>
+          <p class="hint">Applies to this page only, not to root over SSH or on the VM console. The appliance clock must be right (see Time).
+            Phone and codes lost: on the VM console run rm /var/lib/backupmgmt/totp.json</p>
+          </div>
+          <div data-panel="certificate" hidden>
+          <h3>Current certificate</h3>
+          <pre id="tls-info"></pre>
+          <h3>1. Certificate signing request (CSR)</h3>
+          <form class="editor wide" id="csr-form">
+            <div class="fields">
+            <label>Common name (host name) <input name="commonName" required maxlength="64"></label>
+            <label>Extra names and IP addresses, separated by spaces <input name="names"></label>
+            <label>Organisation <input name="organisation" maxlength="64"></label>
+            <label>Organisational unit <input name="unit" maxlength="64"></label>
+            <label>City <input name="city" maxlength="64"></label>
+            <label>State or province <input name="state" maxlength="64"></label>
+            <label>Country (two letters) <input name="country" maxlength="2"></label>
+            <label>Key size <select name="bits"><option>2048</option><option selected>3072</option><option>4096</option></select></label>
+            </div>
+            <p class="hint">The private key stays on the appliance. A new request replaces the previous one; a certificate for the previous request no longer fits.</p>
+            <button class="primary" type="submit">Generate CSR</button>
+          </form>
+          <div id="csr-result" hidden>
+            <pre id="csr-text"></pre>
+            <p><button class="action" id="csr-download" type="button">Download CSR</button></p>
+          </div>
+          <h3>2. Install the signed certificate</h3>
+          <form class="editor wide" id="tls-form">
+            <label>Certificate with chain (PEM) <input type="file" name="certificate" accept=".pem,.crt,.cer"></label>
+            <label>Private key without passphrase (PEM); leave empty when you used the CSR above <input type="file" name="key" accept=".pem,.key"></label>
+            <p class="hint">Use the Base-64 (PEM) format, with the certificate first and then the issuing authorities.</p>
+            <p class="hint">Used by the web interface, this page, FTPS and HTTPS backups. Afterwards install the vCenter plug-in again.</p>
+            <button class="primary" type="submit">Install certificate</button>
+            <button class="action" id="tls-selfsigned" type="button">Create new self-signed certificate</button>
+          </form>
+          </div>
+        </section>
+
+        <section data-page="syslog">
+          <h2>Forwarding Configuration</h2>
+          <p id="syslog-state"></p>
+          <form class="editor" id="syslog-form">
+            <label>Remote syslog host (empty = off) <input name="host"></label>
+            <label>Port <input name="port" type="number" min="1" max="65535" value="514" required></label>
+            <label>Protocol <select name="protocol"><option>udp</option><option>tcp</option></select></label>
+            <p class="hint">Unencrypted. Use only on a trusted network.</p>
+            <button class="primary" type="submit">Save</button>
+          </form>
+        </section>
+
+        <section data-page="protocols">
+          <h2>Backup protocols</h2>
+          <p class="hint">All protocols use the same backup users and folders.</p>
+          <form id="protocol-form">
+            <div class="columns">
+              <div class="panel">
+                <h3>File protocols</h3>
+                <div class="switchrow"><span>SFTP<small>Port 22. Always the basis; switch SSH on or off under Access.</small></span></div>
+                <label class="switchrow"><span>FTPS<small>Port 21, explicit TLS</small></span><input type="checkbox" role="switch" name="ftps"></label>
+                <label class="switchrow"><span>FTP<small>Port 21. Passwords are sent unencrypted.</small></span><input type="checkbox" role="switch" name="ftp"></label>
+                <label class="switchrow"><span>HTTPS<small>Port 8443</small></span><input type="checkbox" role="switch" name="https"></label>
+                <label class="switchrow"><span>HTTP<small>Port 80. Passwords are sent unencrypted.</small></span><input type="checkbox" role="switch" name="http"></label>
+              </div>
+              <div class="panel editor">
+                <h3>NFS</h3>
+                <p class="hint">NFS has no passwords: access is by address only. Top-level folders only.</p>
+                <label>Allowed clients, separated by spaces <input name="clients"></label>
+                <p>Shared folders</p>
+                <div id="nfs-folders"></div>
+              </div>
+            </div>
+            <p><button class="primary" type="submit">Save protocols</button></p>
+          </form>
+          <div class="panel">
+            <h3>Backup locations</h3>
+            <table id="locations"></table>
+          </div>
+        </section>
+
+        <section data-page="quota">
+          <div class="head"><h2>Folder limits</h2></div>
+          <p id="quota-state"></p>
+          <table id="quotatable"></table>
+          <p class="hint">A monitored limit, not a hard quota. When a folder reaches its limit, no new files or folders can be created in it, for every protocol.
+            A backup that is already running can go over the limit. Retention can still delete, which frees the folder again.
+            0 means no limit. A subfolder with its own limit does not count towards its parent. Give a user a folder of their own to limit that user.</p>
+        </section>
+
+        <section data-page="backup">
+          <h2>Configuration backup</h2>
+          <p class="hint">Contains folders, users and their public SSH keys, retention, folder limits, protocols, firewall,
+            VCF SSO, vSphere sign-in, notifications, NTP and syslog. It does not contain your backups, network, TLS certificate or root password.</p>
+          <form class="editor" id="backup-form">
+            <label class="switchrow"><span>Encrypt with a passphrase<small>Needed to include passwords and secrets.</small></span> <input type="checkbox" name="encrypt"></label>
+            <div id="backup-passphrase" hidden>
+              <label>Passphrase (at least 12 characters) <input name="passphrase" type="password" minlength="12" maxlength="200" autocomplete="new-password"></label>
+              <label>Repeat passphrase <input name="again" type="password" autocomplete="new-password"></label>
+              <p class="hint">The passphrase is not stored. Without it the file cannot be restored.</p>
+            </div>
+            <p class="hint" id="backup-plain">Left out: user password hashes, two-step keys, the SSO client secret, mail password, Microsoft 365 client secret and webhook address.</p>
+            <button class="primary" type="submit">Download configuration</button>
+          </form>
+          <h2>Scheduled export</h2>
+          <p class="hint">Saved on the backup disk of this appliance, readable by root only. If the appliance or its disks are lost these go too: download one now and then and keep it elsewhere.</p>
+          <form class="editor" id="schedule-form">
+            <label>Export <select name="every"><option value="off">Off</option><option value="daily">Daily</option><option value="weekly">Weekly</option></select></label>
+            <label>Number of files to keep <input name="keep" type="number" min="1" max="100" required></label>
+            <label class="switchrow"><span>Encrypt and include passwords<small>The passphrase itself is not stored.</small></span> <input type="checkbox" name="encrypted"></label>
+            <label>Passphrase (empty = keep the current one) <input name="passphrase" type="password" minlength="12" maxlength="200" autocomplete="new-password"></label>
+            <button class="primary" type="submit">Save schedule</button>
+            <button class="secondary" type="button" id="export-now">Export now</button>
+          </form>
+          <p id="export-state" class="hint"></p>
+          <table id="exporttable"></table>
+          <h2>Recovery document</h2>
+          <p class="hint">Settings, fingerprints and the steps to rebuild this appliance, without passwords or secrets. Keep it somewhere else.</p>
+          <p><button class="secondary" id="recovery-download" type="button">Download recovery document</button></p>
+          <h2>Restore</h2>
+          <p class="hint">Adds and updates folders and users; web users and the other settings are replaced. Retention comes back switched off. A file without passwords keeps the existing passwords and web users; set a password for new users afterwards.</p>
+          <p class="editor"><label>Passphrase, only for an encrypted file <input type="password" id="restore-passphrase" autocomplete="off"></label></p>
+          <p><input type="file" id="restore-file" accept=".json" aria-label="Configuration file">
+            <button class="action" id="restore" type="button">Restore</button></p>
+        </section>
+
+        <!-- Help: fixed texts only, collapsible -->
+        <section data-page="help">
+          <h2>Help</h2>
+          <p class="hint">This page manages the appliance itself and uses the root password. Backups, retention and web users are in the web interface on port 443 of this appliance, which has its own Help page.</p>
+
+          <h3>Pages</h3>
+          <details class="topic"><summary>Summary, Monitor and Services</summary>
+            <ul>
+              <li>Summary: health, disk space and network.</li>
+              <li>Monitor: CPU, memory and network history, and logs to view or download.</li>
+              <li>Services: what each service does and whether it runs, with Start, Stop and Restart. A stopped service starts again after a reboot. Stopping iptables switches the firewall off.</li>
+            </ul>
+          </details>
+          <details class="topic"><summary>Access, Networking, Firewall and Time</summary>
+            <ul>
+              <li>Access: SSH, root login over SSH and the VM console. SFTP backups need the SSH service.</li>
+              <li>Networking: a change must be confirmed on the new address within 3 minutes, otherwise the old settings return.</li>
+              <li>Firewall: allowed addresses per port. Empty means everyone.</li>
+              <li>Time: time servers. A correct clock matters for retention and sign-in. Test time servers asks each server for the time without changing the clock; Synchronize now sets the clock from them.</li>
+            </ul>
+          </details>
+          <details class="topic"><summary>Protocols, Folder limits and Sessions</summary>
+            <ul>
+              <li>Protocols: SFTP is controlled under Access. FTP and HTTP send passwords unencrypted.</li>
+              <li>FTP, FTPS and WebDAV refuse an address for 5 minutes after 10 failed logins.</li>
+              <li>NFS has no passwords, only a list of clients, and shares top-level folders only.</li>
+              <li>Folder limits: a full folder gets no new files until there is room again. A running backup can go over the limit.</li>
+              <li>Sessions: open connections. SSH, SFTP, FTP and HTTP sessions can be disconnected.</li>
+            </ul>
+          </details>
+          <details class="topic"><summary>Update, Administration, Syslog and Backup</summary>
+            <ul>
+              <li>Update: Photon OS packages. Updates are not installed automatically. Take a VM snapshot first.</li>
+              <li>Administration: root password and its expiry.</li>
+              <li>Syslog: forward the log to another server, unencrypted.</li>
+              <li>Backup: save and restore the configuration. Passwords and secrets are only in the file when you encrypt it with a passphrase; the passphrase is not stored. Restoring a file without them keeps the passwords of existing users, and new users need a password. An encrypted file also holds the TLS certificate and SSH host keys. It never contains your backups or the root password. BackupDepotSetup.exe can deploy a new appliance from it.</li>
+              <li>Scheduled export (Backup): daily or weekly, saved on the backup disk. Download copies to keep elsewhere. Encrypted exports include passwords.</li>
+              <li>Recovery document (Backup): settings, fingerprints and rebuild steps without secrets. Keep it outside this appliance.</li>
+              <li>Session timeout (under Administration): idle and maximum session length.</li>
+              <li>The Summary warns 30 days before the TLS certificate expires, and so do the notifications.</li>
+              <li>TLS certificate (under Administration): generate a CSR, have your certificate authority sign it as a server certificate and install the result without a key. You can also upload your own certificate and key, or create a new self-signed one. The previous one is kept as tls.crt.previous and tls.key.previous in /etc/backupweb.</li>
+              <li>Host name (under Networking): also change DNS, backup jobs, plug-ins and the VCF SSO redirect URI.</li>
+              <li>Audit log (under Monitor, log "audit"): changes made in both web pages.</li>
+            </ul>
+          </details>
+
+          <h3>Tasks</h3>
+          <details class="topic"><summary>Make the backup disk larger</summary>
+            <ol>
+              <li>Remove snapshots of the VM and enlarge the second hard disk in vCenter.</li>
+              <li>Open Summary and choose Expand backup disk. Backups keep running.</li>
+            </ol>
+          </details>
+          <details class="topic"><summary>Limit who can reach management</summary>
+            <p>Open Firewall and enter your management network for port 5480, and if possible for port 22 only the systems that send backups and your own computer.</p>
+          </details>
+
+          <h3>Troubleshooting</h3>
+          <details class="topic"><summary>You are logged out or cannot log in</summary>
+            <ul>
+              <li>A session ends after 15 minutes without changes.</li>
+              <li>After 5 failed logins, wait a minute. After 10, the address is locked out for 15 minutes; the VM console keeps working.</li>
+              <li>Only the user root can log in here.</li>
+              <li>Two-step verification (under Administration): phone and recovery codes lost? On the VM console run rm /var/lib/backupmgmt/totp.json</li>
+            </ul>
+          </details>
+          <details class="topic"><summary>A firewall rule locks you out</summary>
+            <p>Log in on the VM console and run:</p>
+            <pre>rm /var/lib/backupmgmt/firewall.json
+systemctl restart backupmgmt</pre>
+            <p>This removes all rules set on the Firewall page.</p>
+          </details>
+          <details class="topic"><summary>The backup disk is not mounted</summary>
+            <p>Backups, SFTP and the web interface do not work without it. On the VM console run:</p>
+            <pre>mount /backup
+journalctl -k | grep EXT4</pre>
+          </details>
+          <details class="topic"><summary>A service is not healthy</summary>
+            <p>Open Monitor and view the log of that service, or download it.</p>
+          </details>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script src="qr.js"></script>
+  <script src="tour.js"></script>
+  <script src="mgmtextra.js"></script>
+  <script src="mgmt.js"></script>
+</body>
+</html>

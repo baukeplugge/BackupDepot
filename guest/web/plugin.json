@@ -1,0 +1,33 @@
+{
+  "manifestVersion": "1.0.0",
+  "requirements": {
+    "plugin.api.version": "1.0.0"
+  },
+  "configuration": {
+    "nameKey": "plugin.name",
+    "icon": {
+      "name": "main"
+    }
+  },
+  "definitions": {
+    "iconSpriteSheet": {
+      "uri": "icon.png",
+      "definitions": {
+        "main": { "x": 0, "y": 0 }
+      }
+    },
+    "i18n": {
+      "locales": ["en-US"],
+      "definitions": {
+        "plugin.name": {
+          "en-US": "Backup Depot"
+        }
+      }
+    }
+  },
+  "global": {
+    "view": {
+      "uri": "index.html"
+    }
+  }
+}

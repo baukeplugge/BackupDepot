@@ -1,0 +1,27 @@
+{
+  "openapi": "3.0.3",
+  "info": { "title": "Backup Depot API", "version": "1" },
+  "servers": [{ "url": "api/v1" }],
+  "components": {
+    "securitySchemes": { "token": { "type": "apiKey", "in": "header", "name": "X-Backup-Token" } }
+  },
+  "security": [{ "token": [] }],
+  "paths": {
+    "/health": { "get": { "security": [], "summary": "Status", "responses": { "200": { "description": "OK" } } } },
+    "/login": { "post": { "security": [], "summary": "Body: username, password. Returns token", "responses": { "200": { "description": "OK" } } } },
+    "/logout": { "post": { "summary": "End session", "responses": { "200": { "description": "OK" } } } },
+    "/users": { "get": { "summary": "List users (admin)", "responses": { "200": { "description": "OK" } } }, "post": { "summary": "Body: action create|update|delete, username, role, password (admin)", "responses": { "200": { "description": "OK" } } } },
+    "/password": { "post": { "summary": "Change own password. Body: current, new", "responses": { "200": { "description": "OK" } } } },
+    "/integration": { "get": { "summary": "Allowed embedding origins (admin)", "responses": { "200": { "description": "OK" } } }, "post": { "summary": "Body: origins (admin)", "responses": { "200": { "description": "OK" } } } },
+    "/operations/certificate": { "post": { "summary": "Certificate fingerprint of VCF Operations. Body: host (admin)", "responses": { "200": { "description": "OK" } } } },
+    "/operations/install": { "post": { "summary": "Import the dashboard. Body: host, username, password, authSource, fingerprint, applianceUrl (admin)", "responses": { "200": { "description": "OK" } } } },
+    "/vcenter/certificate": { "post": { "summary": "Certificate fingerprint of vCenter. Body: host (admin)", "responses": { "200": { "description": "OK" } } } },
+    "/vcenter/install": { "post": { "summary": "Register the vSphere Client plug-in. Body: host, username, password, fingerprint, applianceUrl (admin)", "responses": { "200": { "description": "OK" } } } },
+    "/vcenter/remove": { "post": { "summary": "Unregister. Body: host, username, password, fingerprint (admin)", "responses": { "200": { "description": "OK" } } } },
+    "/summary": { "get": { "summary": "Disk usage, folders, policies and history", "responses": { "200": { "description": "OK" } } } },
+    "/backups": { "get": { "summary": "Backups in a folder", "parameters": [{ "name": "folder", "in": "query", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "description": "OK" } } } },
+    "/retention": { "post": { "summary": "Save policy. Body: folder, policy {enabled, maxAgeDays, keep, depth}", "responses": { "200": { "description": "OK" } } } },
+    "/retention/preview": { "post": { "summary": "What a policy would delete. Body: folder, policy", "responses": { "200": { "description": "OK" } } } },
+    "/retention/run": { "post": { "summary": "Apply the saved policy now. Body: folder", "responses": { "200": { "description": "OK" } } } }
+  }
+}

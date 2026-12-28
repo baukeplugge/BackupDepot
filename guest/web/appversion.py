@@ -1,6 +1,6 @@
 """One version number for the application and the plug-ins. Raise it with every release:
 vCenter only updates a plug-in when the number is higher."""
-VERSION = "1.44.0"
+VERSION = "1.45.0"
 
 # Shown on the About pages of the web interface and the management page.
 # Keep it below VERSION: the update check only reads the start of this file.

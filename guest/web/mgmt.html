@@ -51,6 +51,7 @@
         <a href="#protocols">Protocols</a>
         <a href="#quota">Folder limits</a>
         <a href="#help">Help</a>
+        <a href="#about">About</a>
       </nav>
       <main>
         <p class="banner" id="message" role="status" hidden></p>
@@ -375,6 +376,17 @@
           <p class="editor"><label>Passphrase, only for an encrypted file <input type="password" id="restore-passphrase" autocomplete="off"></label></p>
           <p><input type="file" id="restore-file" accept=".json" aria-label="Configuration file">
             <button class="action" id="restore" type="button">Restore</button></p>
+        </section>
+
+        <section data-page="about">
+          <h2>About</h2>
+          <p id="about-version"></p>
+          <p class="hint" id="about-license"></p>
+          <h3>Programming languages</h3>
+          <table id="about-languages"></table>
+          <h3>Open-source software used</h3>
+          <table id="about-software"></table>
+          <p class="hint">Each product stays under its own license. The web pages use no third-party libraries. This is not a Broadcom or VMware product.</p>
         </section>
 
         <!-- Help: fixed texts only, collapsible -->

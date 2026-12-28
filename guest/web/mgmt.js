@@ -1,7 +1,7 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const PAGES = ["summary", "monitor", "access", "networking", "firewall", "time", "services", "update",
-  "administration", "syslog", "backup", "protocols", "quota", "sessions", "help"];
+  "administration", "syslog", "backup", "protocols", "quota", "sessions", "help", "about"];
 let token = sessionStorage.getItem("mgmt") || "";
 let pending = false;
 let opened = false;
@@ -159,6 +159,11 @@ async function load(forms) {
       ? { text: s.certificateDays < 0 ? "Expired" : `Expires in ${s.certificateDays} days`, kind: "warn" } : { text: `Good (${s.certificateDays} days)`, kind: "good" }],
     ["Services", stopped ? { text: "Warning", kind: "warn" } : { text: "Good", kind: "good" }]]);
   fill("storage", s.disks.map((d) => [d.path, `${gb(d.used)} of ${gb(d.total)}`, `${gb(d.free)} free`]));
+
+  $("about-version").textContent = `Backup Depot version ${s.version}.`;
+  $("about-license").textContent = `Open source under the ${s.about.license} license.`;
+  fill("about-languages", s.about.languages, ["Language", "Used for"]);
+  fill("about-software", s.about.software, ["Software", "License", "Used for"]);
 
   const n = s.network;
   fill("nettable", [["Hostname", s.hostName], ["DNS Servers", n.dns.join(", ")], ["Search domain", n.domain || "-"],

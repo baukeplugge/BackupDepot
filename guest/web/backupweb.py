@@ -31,7 +31,7 @@ import opsinstall
 import sso
 import vcplugin
 import webextra
-from appversion import VERSION
+from appversion import ABOUT, VERSION
 CONFIG_FILE = "/etc/backupweb/config.json"
 STATE_FILE = "/var/lib/backupweb/retention.json"
 USERS_FILE = "/var/lib/backupweb/users.json"
@@ -1372,7 +1372,7 @@ class Handler(BaseHTTPRequestHandler):
         # Suggestion for the setup page: registered vCenter, otherwise the address from the installation.
         embed = config.get("frameAncestors") or [""]
         vcenter = state.get("vcenter", {}).get("host") or embed[0].replace("https://", "")
-        return {"hostName": config.get("hostName", ""), "version": VERSION, "runHour": RUN_HOUR,
+        return {"hostName": config.get("hostName", ""), "version": VERSION, "about": ABOUT, "runHour": RUN_HOUR,
                 "sftpUser": config.get("sftpUser", ""), "vcenterHost": vcenter,
                 "sshFingerprints": ssh_fingerprints(), "daysUntilFull": disk_forecast(),
                 "certificateDays": webextra.certificate_days(TLS_CERT, time.time()),
@@ -1481,6 +1481,8 @@ def selftest_web():
         try:
             admin = login("admin", "Admin-Passw0rd!")
             assert admin and call("summary", token=admin)[1]["me"]["role"] == "admin"
+            about = call("summary", token=admin)[1]["about"]
+            assert about["languages"] and all(len(row) == 3 for row in about["software"])
             assert call("session-timeout", {"idle": 1, "max": 60}, admin)[0] == 400
             assert call("session-timeout", {"idle": 5, "max": 60}, admin)[0] == 200
             idle = login("admin", "Admin-Passw0rd!")

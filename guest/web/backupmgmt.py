@@ -27,7 +27,7 @@ import backupadmin
 import mgmtextra
 import mgmtproto
 import webextra
-from appversion import VERSION
+from appversion import ABOUT, VERSION
 
 PORT = 5480
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -480,7 +480,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(404, {"error": "Not found."})
             if not self.authorised():
                 return self.reply(401, {"error": "Not logged in."})
-            return self.reply(200, dict(status(), session=session_timeouts(),
+            return self.reply(200, dict(status(), session=session_timeouts(), version=VERSION, about=ABOUT,
                                         certificateDays=webextra.certificate_days("/etc/backupweb/tls.crt", time.time())))
         except Exception as error:
             print("error: %r" % error, file=sys.stderr, flush=True)
@@ -718,6 +718,7 @@ def selftest():
         except ValueError:
             pass
     assert webextra.check_timeouts(SESSION_DEFAULT) == SESSION_DEFAULT
+    assert all(len(row) == 2 for row in ABOUT["languages"]) and all(len(row) == 3 for row in ABOUT["software"])
     global NETWORK_FILE, PENDING_FILE, TOTP_FILE
     saved_totp = TOTP_FILE
     with tempfile.TemporaryDirectory() as temp:

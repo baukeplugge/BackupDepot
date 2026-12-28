@@ -240,6 +240,12 @@ block the device code flow with Conditional Access need the manual steps.
   appliance: download them regularly.
 - **Recovery document** (same page): settings, SSH fingerprints and rebuild steps, without secrets.
 
+## About
+
+The web interface (gear icon > **About**) and the management page (**About** at the bottom of the menu) show the
+version, the programming languages and the open-source software used, with their licenses. That list is in
+`guest/web/appversion.py`; update it when the appliance starts using other software.
+
 ## New versions
 
 The web interface (**Overview** and **About**) and the management page (**Summary** and **Update**) show when

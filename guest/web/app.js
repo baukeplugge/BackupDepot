@@ -764,7 +764,11 @@ const pages = {
     const check = el("button", { type: "button", textContent: "Check now" });
     check.onclick = () => { check.disabled = true; checkRelease(true); };
     return [
-      card("Backup Depot", text(`Version ${summary.version}. Backup target for VMware Cloud Foundation. SFTP backups with retention, running on Photon OS.`)),
+      card("Backup Depot", text(`Version ${summary.version}. Backup target for VMware Cloud Foundation. SFTP backups with retention, running on Photon OS.`),
+        text(`Backup Depot is open source under the ${summary.about.license} license.`)),
+      card("Programming languages", table(["Language", "Used for"], summary.about.languages, "")),
+      card("Open-source software used", table(["Software", "License", "Used for"], summary.about.software, ""),
+        text("Each product stays under its own license. The web pages use no third-party libraries.")),
       card("Updates", ...releaseText(), el("div", { className: "toolbar" }, check),
         text("The appliance reads the version number from GitHub once a day. Nothing about this appliance is sent.")),
       card("Disclaimer",

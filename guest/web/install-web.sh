@@ -57,9 +57,10 @@ mountpoint -q /backup || {
 python3 "$src/backupweb.py" --selftest
 python3 "$src/backupmgmt.py" --selftest
 python3 "$src/backupproto.py" --selftest
+python3 "$src/selfupdate.py" --selftest
 
 install -d -m 755 "$app"
-install -m 644 "$src"/backupweb.py "$src"/appversion.py "$src"/backupadmin.py "$src"/opsinstall.py "$src"/sso.py "$src"/vcplugin.py "$src"/audit.py "$src"/notify.py "$src"/webextra.py "$src"/graphsetup.py "$src"/index.html "$src"/app.js "$src"/qr.js "$src"/tour.js "$src"/style.css "$src"/plugin.json "$src"/openapi.json "$src"/icon.png "$src"/icon.svg "$app"/
+install -m 644 "$src"/backupweb.py "$src"/appversion.py "$src"/backupadmin.py "$src"/opsinstall.py "$src"/sso.py "$src"/vcplugin.py "$src"/audit.py "$src"/notify.py "$src"/webextra.py "$src"/graphsetup.py "$src"/selfupdate.py "$src"/index.html "$src"/app.js "$src"/qr.js "$src"/tour.js "$src"/style.css "$src"/plugin.json "$src"/openapi.json "$src"/icon.png "$src"/icon.svg "$app"/
 install -d -m 750 -o root -g "$group" "$etc"
 install -m 640 -o root -g "$group" "$src/config.json" "$etc/config.json"
 
@@ -161,7 +162,35 @@ PathExists=/var/lib/backupweb/request.json
 WantedBy=multi-user.target
 EOF
 
+
+# --- Update from the web interface (as root, signed releases only) ----------
+# Its own copy: a running update keeps working while the programs are replaced.
+upd=/opt/backupupdate
+install -d -m 755 "$upd" /var/lib/backupupdate
+install -m 644 "$src"/selfupdate.py "$src"/appversion.py "$upd"/
+cat > /etc/systemd/system/backupupdate.service <<EOF
+[Unit]
+Description=Backup Depot: update to a signed release
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 $upd/selfupdate.py
+EOF
+cat > /etc/systemd/system/backupupdate.path <<'EOF'
+[Unit]
+Description=Backup Depot: waits for an update request from the web interface
+
+[Path]
+PathExists=/var/lib/backupweb/update-request
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
 systemctl daemon-reload
+systemctl enable backupupdate.path
+# Not restarted when already running: the update itself runs through this unit.
+systemctl start backupupdate.path
 systemctl enable backupadmin.service backupadmin.path
 # Merges previously added folders with config.json again and restores mounts.
 systemctl start backupadmin.service

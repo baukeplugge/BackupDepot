@@ -28,6 +28,7 @@ import backupadmin
 import graphsetup
 import notify
 import opsinstall
+import selfupdate
 import sso
 import vcplugin
 import webextra
@@ -958,6 +959,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(200, result)
             if url.path == "/api/v1/release":
                 return self.reply(200, webextra.release_info(VERSION, time.time(), query.get("force") == "1"))
+            if url.path == "/api/v1/update":
+                self.require_admin(account)
+                return self.reply(200, selfupdate.status())
             if url.path == "/api/v1/ssh-check":
                 return self.reply(200, ssh_status())
             if url.path == "/api/v1/audit":
@@ -1027,6 +1031,10 @@ class Handler(BaseHTTPRequestHandler):
             # Read-only calls are not logged.
             if path not in ("/api/v1/retention/preview", "/api/v1/sso/certificate") and not path.endswith("/certificate"):
                 self.event = [account[0], path[len("/api/v1/"):], audit.summarise(data)]
+            if path == "/api/v1/update":
+                self.require_admin(account)
+                selfupdate.request()
+                return self.reply(200, {})
             if path == "/api/v1/session-timeout":
                 self.require_admin(account)
                 write_json(SESSION_FILE, webextra.check_timeouts(data))
@@ -1483,6 +1491,12 @@ def selftest_web():
             assert admin and call("summary", token=admin)[1]["me"]["role"] == "admin"
             about = call("summary", token=admin)[1]["about"]
             assert about["languages"] and all(len(row) == 3 for row in about["software"])
+            saved_update = selfupdate.REQUEST_FILE, selfupdate.STATUS_FILE
+            selfupdate.REQUEST_FILE, selfupdate.STATUS_FILE = os.path.join(temp, "update-request"), os.path.join(temp, "update.json")
+            assert call("update", token=admin) == (200, {})
+            assert call("update", {}, admin)[0] == 200 and os.path.exists(selfupdate.REQUEST_FILE)
+            assert call("update", {})[0] == 401
+            selfupdate.REQUEST_FILE, selfupdate.STATUS_FILE = saved_update
             assert call("session-timeout", {"idle": 1, "max": 60}, admin)[0] == 400
             assert call("session-timeout", {"idle": 5, "max": 60}, admin)[0] == 200
             idle = login("admin", "Admin-Passw0rd!")
@@ -1576,6 +1590,7 @@ def main():
         webextra.selftest()
         graphsetup.selftest()
         opsinstall.selftest()
+        selfupdate.selftest()
         sso.selftest()
         vcplugin.selftest()
         return backupadmin.selftest()

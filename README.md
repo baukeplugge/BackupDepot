@@ -251,8 +251,13 @@ version, the programming languages and the open-source software used, with their
 The web interface (**Overview** and **About**) and the management page (**Summary** and **Update**) show when
 https://github.com/baukeplugge/BackupDepot has a newer version. The appliance reads one file from
 raw.githubusercontent.com once a day (or with **Check now**) and sends nothing about itself; without internet
-access it only says that the check failed. Nothing is installed by itself: download the new version, copy your
-`settings.json` into it, run `app\build.cmd` and choose **Update appliance** (or run `Install-WebInterface.ps1`).
+access it only says that the check failed. Nothing is installed by itself.
+
+**Update now** (web interface, administrators): the appliance downloads `appliance.zip` from the newest GitHub
+release, checks its signature and that it is newer, runs the self-tests and installs it; settings and backups are
+kept, and the previous programs are put back if the installation fails. It needs internet access to github.com.
+The log is in `journalctl -u backupupdate`. Take a VM snapshot first. An appliance without this button needs one
+update with **Update appliance** in Backup Depot Setup (or `Install-WebInterface.ps1`) first.
 
 When publishing a change, raise `VERSION` in `guest/web/appversion.py` and `AssemblyVersion` in `app/Program.cs`.
 

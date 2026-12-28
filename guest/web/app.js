@@ -759,8 +759,9 @@ const pages = {
   },
 
   // About and disclaimer.
-  about() {
+  async about() {
     const text = (value) => el("p", { textContent: value });
+    const last = isAdmin() ? await api("update") : {};
     const check = el("button", { type: "button", textContent: "Check now" });
     check.onclick = () => { check.disabled = true; checkRelease(true); };
     return [
@@ -769,7 +770,9 @@ const pages = {
       card("Programming languages", table(["Language", "Used for"], summary.about.languages, "")),
       card("Open-source software used", table(["Software", "License", "Used for"], summary.about.software, ""),
         text("Each product stays under its own license. The web pages use no third-party libraries.")),
-      card("Updates", ...releaseText(), el("div", { className: "toolbar" }, check),
+      card("Updates", ...releaseText(),
+        last.time ? text(`Last update from this page (${date(last.time)}): ${last.message}`) : null,
+        el("div", { className: "toolbar" }, check),
         text("The appliance reads the version number from GitHub once a day. Nothing about this appliance is sent.")),
       card("Disclaimer",
         text("This is not a Broadcom or VMware product. It is not developed, certified, endorsed or supported by Broadcom Inc. VMware, vSphere, vCenter and VMware Cloud Foundation are trademarks of Broadcom."),
@@ -1333,9 +1336,58 @@ function releaseText() {
     return [el("p", null, badge(`version ${release.latest} is available`, "warn"), ` This appliance runs ${release.current}.`),
       el("p", null, el("a", { href: release.download, target: "_blank", rel: "noopener", textContent: "Download" }), " | ",
         el("a", { href: release.page, target: "_blank", rel: "noopener", textContent: "See what changed" })),
-      el("p", { textContent: "Extract the download on your PC, run app\\build.cmd and choose Update appliance in Backup Depot Setup." })];
+      ...(isAdmin() ? updateControls() : [el("p", { textContent: "An administrator can install it here." })])];
   }
   return [el("p", { textContent: release.error || `Version ${release.current} is up to date.` })];
+}
+
+// "Update now": a root service on the appliance downloads the signed release and installs it.
+let updating = false;
+function updateControls() {
+  const button = el("button", { type: "button", className: "primary", textContent: updating ? "Updating..." : "Update now", disabled: updating });
+  const state = el("p", { role: "status" });
+  button.onclick = async () => {
+    message("");
+    const target = release.latest;
+    if (!(await confirmDialog(`Update to version ${target}?`, el("p", { textContent: "The appliance downloads the signed release from GitHub, tests it and installs it. Settings and backups are kept. The web pages restart and you sign in again. Take a VM snapshot first." })))) return;
+    button.disabled = updating = true;
+    button.textContent = "Updating...";
+    try {
+      const before = (await api("update")).time || 0;
+      await api("update", {});
+      state.textContent = "Starting the update...";
+      await followUpdate(before, state);
+    } catch (error) {
+      message(error.message, true);
+    } finally {
+      updating = button.disabled = false;
+      button.textContent = "Update now";
+    }
+  };
+  return [el("div", { className: "toolbar" }, button), state,
+    el("p", { className: "hint", textContent: "Needs internet access from the appliance to github.com. You can also use Update appliance in Backup Depot Setup." })];
+}
+
+// Waits for a result newer than "before". The service restarts on the way, which ends the session.
+async function followUpdate(before, state) {
+  for (let attempt = 0; attempt < 300; attempt++) {
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    let response, result;
+    try {
+      response = await fetch("api/v1/update", { headers: { "X-Backup-Token": token } });
+      result = await response.json();
+    } catch { state.textContent = "The web interface is restarting..."; continue; }
+    if (response.status === 401) {
+      showLogin();
+      $("login-error").textContent = "The web interface restarted for the update. Sign in again and check the version under About.";
+      return;
+    }
+    if (!(result.time > before)) continue;
+    if (result.state === "failed") throw new Error(result.message);
+    state.textContent = result.message;
+    if (result.state === "done") { location.reload(); return; }
+  }
+  throw new Error("No result after 15 minutes. On the VM console: journalctl -u backupupdate");
 }
 
 // First-use tour: one step per page; administrator pages only for administrators.

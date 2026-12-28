@@ -65,5 +65,30 @@ $manifest = [Text.Encoding]::ASCII.GetBytes("version=$version`nsha256=$hash`n")
 [IO.File]::WriteAllBytes((Join-Path $Out 'release.txt'), $manifest)
 Set-Content (Join-Path $Out 'release.sig') ([Convert]::ToBase64String($rsa.SignData($manifest, [Security.Cryptography.HashAlgorithmName]::SHA256, [Security.Cryptography.RSASignaturePadding]::Pkcs1)))
 
+# The same files as inside the setup program, for "Update now" in the web interface.
+$web = Join-Path $root 'guest\web'
+$modulus = ([xml](Get-Content $PublicKeyFile -Raw)).RSAKeyValue.Modulus
+$updater = (Get-Content (Join-Path $web 'selfupdate.py') -Raw) -replace '"\s+"', ''
+if (-not $updater.Contains($modulus)) { throw 'The public key in guest\web\selfupdate.py is not the one in update.pub.xml.' }
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$package = Join-Path $Out 'appliance.zip'
+if (Test-Path $package) { Remove-Item $package }
+$zip = [IO.Compression.ZipFile]::Open($package, 'Create')
+try {
+    foreach ($file in Get-ChildItem $web -File) {
+        $data = [IO.File]::ReadAllBytes($file.FullName)
+        if ($file.Extension -ne '.png') {                        # Unix line ends
+            $data = [Text.UTF8Encoding]::new($false).GetBytes([Text.Encoding]::UTF8.GetString($data).TrimStart([char]0xFEFF).Replace("`r`n", "`n"))
+        }
+        $stream = $zip.CreateEntry($file.Name).Open()
+        try { $stream.Write($data, 0, $data.Length) } finally { $stream.Dispose() }
+    }
+}
+finally { $zip.Dispose() }
+$hash = (Get-FileHash $package -Algorithm SHA256).Hash.ToLower()
+$manifest = [Text.Encoding]::ASCII.GetBytes("version=$version`nsha256=$hash`n")
+[IO.File]::WriteAllBytes((Join-Path $Out 'appliance.txt'), $manifest)
+Set-Content (Join-Path $Out 'appliance.sig') ([Convert]::ToBase64String($rsa.SignData($manifest, [Security.Cryptography.HashAlgorithmName]::SHA256, [Security.Cryptography.RSASignaturePadding]::Pkcs1)))
+
 "Release $version is in $Out"
-"On GitHub: Releases > Draft a new release, tag v$version, attach BackupDepotSetup.exe, release.txt and release.sig, publish."
+"On GitHub: Releases > Draft a new release, tag v$version, attach all six files (BackupDepotSetup.exe, release.txt, release.sig, appliance.zip, appliance.txt, appliance.sig), publish."
